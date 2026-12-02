@@ -32,16 +32,16 @@ public final class WaveletSpectrogram extends LogSpectrogram {
     private static final double GAUSSIAN_INTEGRAL = Math.sqrt(2.0 * Math.PI) * 0.9999366575163338;
 
     /**
-     * Initializes a wavelet spectrogram from its frequency and magnitude arrays.
+     * Initializes a wavelet spectrogram from its frequency and value arrays.
      *
      * @param sampleRate sample rate in samples per second
      * @param hopSize distance between frame centers in samples
      * @param frameCount number of time frames
      * @param frequencies center frequencies in Hz, ordered by bin
-     * @param magnitudes magnitude rows indexed by bin and then frame
+     * @param values value rows indexed by bin and then frame
      */
-    private WaveletSpectrogram(double sampleRate, int binsPerSecond, int frameCount, double[] frequencies, float[][] magnitudes) {
-        super(sampleRate, binsPerSecond, frameCount, frequencies, magnitudes);
+    private WaveletSpectrogram(double sampleRate, int hopSize, int frameCount, double[] frequencies, float[][] values) {
+        super(sampleRate, hopSize, frameCount, frequencies, values);
     }
 
     /**
@@ -86,12 +86,12 @@ public final class WaveletSpectrogram extends LogSpectrogram {
         // Output frames are centered at multiples of hopSize within the input.
         int frames = input.length == 0 ? 0 : 1 + (input.length - 1) / hopSize;
         double[] frequencies = new double[bins];
-        float[][] magnitudes = new float[bins][frames];
+        float[][] values = new float[bins][frames];
         for (int bin = 0; bin < bins; ++bin)
             frequencies[bin] = minFrequency * Math.pow(2.0, (double) bin / binsPerOctave);
 
         if (frames == 0)
-            return new WaveletSpectrogram(sampleRate, binsPerSecond, frames, frequencies, magnitudes);
+            return new WaveletSpectrogram(sampleRate, hopSize, frames, frequencies, values);
 
         // Set the Morlet frequency-to-bandwidth ratio using the nominal bin spacing;
         // omega sets the Gaussian power response's full width at half maximum.
@@ -106,7 +106,7 @@ public final class WaveletSpectrogram extends LogSpectrogram {
             for (int bin = 0; bin < bins; ++bin) {
                 final int index = bin;
                 futures.add(executor.submit(() -> {
-                    calculateBin(input, sampleRate, hopSize, frequencies[index], omega, magnitudes[index]);
+                    calculateBin(input, sampleRate, hopSize, frequencies[index], omega, values[index]);
                     return null;
                 }));
             }
@@ -120,18 +120,18 @@ public final class WaveletSpectrogram extends LogSpectrogram {
         } finally {
             executor.shutdownNow();
         }
-        return new WaveletSpectrogram(sampleRate, binsPerSecond, frames, frequencies, magnitudes);
+        return new WaveletSpectrogram(sampleRate, hopSize, frames, frequencies, values);
     }
 
     /**
-     * Calculates the magnitude row for one frequency bin.
+     * Calculates the value row for one frequency bin.
      *
      * @param samples normalized mono samples in [-1, 1]
      * @param sampleRate sample rate in samples per second
      * @param hopSize distance between frame centers in samples
      * @param frequency center frequency in Hz
      * @param omega dimensionless Morlet carrier frequency
-     * @param output destination array for the calculated magnitudes
+     * @param output destination array for the calculated values
      * @throws InterruptedException if the worker thread is interrupted
      */
     private static void calculateBin(double[] samples, double sampleRate, int hopSize, double frequency,
@@ -179,7 +179,7 @@ public final class WaveletSpectrogram extends LogSpectrogram {
                 re += sample * real[offset];
                 im += sample * imaginary[offset];
             }
-            // Store the magnitude of the complex wavelet response, not its phase.
+            // Store the value of the complex wavelet response, not its phase.
             output[frame] = (float) (Math.hypot(re, im) * scale);
         }
     }

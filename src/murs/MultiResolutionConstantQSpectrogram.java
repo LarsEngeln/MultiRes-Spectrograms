@@ -39,17 +39,17 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
      * Initializes a combined spectrogram and its component analyses.
      *
      * @param sampleRate sample rate in samples per second
-     * @param binsPerSecond number of time frames per second
+     * @param hopSize distance between frame centers in samples
      * @param firstFrame first frame on the original hop grid, inclusive
      * @param frequencies center frequencies in Hz, ordered by bin
      * @param values value rows indexed by bin and then frame
      * @param shortSpectrogram short-window analysis
      * @param longSpectrogram long-window analysis, possibly restricted to higher bins
      */
-    private MultiResolutionConstantQSpectrogram(double sampleRate, int binsPerSecond, int firstFrame, double[] frequencies,
+    private MultiResolutionConstantQSpectrogram(double sampleRate, int hopSize, int firstFrame, double[] frequencies,
                                                 float[][] values, ConstantQSpectrogram shortSpectrogram,
                                                 ConstantQSpectrogram longSpectrogram) {
-        super(sampleRate, binsPerSecond, firstFrame, shortSpectrogram.getFrameCount(), frequencies, values, shortSpectrogram.isDecibels());
+        super(sampleRate, hopSize, firstFrame, shortSpectrogram.getFrameCount(), frequencies, values, shortSpectrogram.isDecibels());
         this.shortSpectrogram = shortSpectrogram;
         this.longSpectrogram = longSpectrogram;
     }
@@ -484,8 +484,8 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
                 }
             }
         }
-        return new MultiResolutionConstantQSpectrogram(sampleRate, binsPerSecond, firstFrame, frequencies, values,
-                shortResult, longResult);
+        return new MultiResolutionConstantQSpectrogram(sampleRate, hopSizeForBinsPerSecond(sampleRate, binsPerSecond),
+                firstFrame, frequencies, values, shortResult, longResult);
     }
 
     /**

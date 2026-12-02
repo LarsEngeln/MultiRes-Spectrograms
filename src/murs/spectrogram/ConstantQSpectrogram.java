@@ -35,43 +35,43 @@ import java.util.concurrent.Future;
  */
 public class ConstantQSpectrogram extends LogSpectrogram {
     /**
-     * Initializes a constant-Q spectrogram from its frequency and magnitude arrays.
+     * Initializes a constant-Q spectrogram from its frequency and value arrays.
      *
      * @param sampleRate sample rate in samples per second
      * @param hopSize distance between frame centers in samples
      * @param frameCount number of time frames
      * @param frequencies center frequencies in Hz, ordered by bin
-     * @param magnitudes magnitude rows indexed by bin and then frame
-     * @param decibels whether magnitudes are expressed in dBFS rather than linear units
+     * @param values value rows indexed by bin and then frame
+     * @param decibels whether values are expressed in dBFS rather than linear units
      */
-    ConstantQSpectrogram(double sampleRate, int binsPerSecond, int frameCount, double[] frequencies, float[][] magnitudes, boolean decibels) {
-        super(sampleRate, binsPerSecond, frameCount, frequencies, magnitudes, decibels);
+    ConstantQSpectrogram(double sampleRate, int hopSize, int frameCount, double[] frequencies, float[][] values, boolean decibels) {
+        super(sampleRate, hopSize, frameCount, frequencies, values, decibels);
     }
 
     /**
-     * Initializes a constant-Q spectrogram from its frequency and magnitude arrays.
+     * Initializes a constant-Q spectrogram from its frequency and value arrays.
      *
      * @param sampleRate sample rate in samples per second
      * @param hopSize distance between frame centers in samples
      * @param firstFrame first frame on the original hop grid, inclusive
      * @param frameCount number of time frames
      * @param frequencies center frequencies in Hz, ordered by bin
-     * @param magnitudes magnitude rows indexed by bin and then frame
-     * @param decibels whether magnitudes are expressed in dBFS rather than linear units
+     * @param values value rows indexed by bin and then frame
+     * @param decibels whether values are expressed in dBFS rather than linear units
      */
-    private ConstantQSpectrogram(double sampleRate, int binsPerSecond, int firstFrame, int frameCount,
-                                double[] frequencies, float[][] magnitudes, boolean decibels) {
-        super(sampleRate, binsPerSecond, firstFrame, frameCount, frequencies, magnitudes, decibels);
+    private ConstantQSpectrogram(double sampleRate, int hopSize, int firstFrame, int frameCount,
+                                double[] frequencies, float[][] values, boolean decibels) {
+        super(sampleRate, hopSize, firstFrame, frameCount, frequencies, values, decibels);
     }
 
     /**
      * Computes complex coefficients by direct correlation with frequency-dependent
      * Blackman-Harris-windowed sinusoids. For B bins per octave, Q = 1/(2^(1/B)-1)
      * and window length is ceil(Q * sampleRate / frequency). Frame centers are
-     * multiples of hopSize. The linear magnitude is 2 * |coefficient| / sum(window);
+     * multiples of hopSize. The linear value is 2 * |coefficient| / sum(window);
      * it approximately matches the amplitude of an interior real sinusoid except
      * near DC and Nyquist. At Nyquist it is instead |coefficient| / sum(window).
-     * The default result is 20*log10(magnitude), floored at -120 dBFS.
+     * The default result is 20*log10(value), floored at -120 dBFS.
      * Work is parallelized over frequency bins.
      *
      * @param samples normalized mono samples in [-1, 1]
@@ -115,7 +115,7 @@ public class ConstantQSpectrogram extends LogSpectrogram {
     }
 
     /**
-     * Select dBFS (true) or linear magnitudes (false).
+     * Select dBFS (true) or linear values (false).
      *
      * @param samples normalized mono samples in [-1, 1]
      * @param sampleRate sample rate in samples per second
@@ -125,7 +125,7 @@ public class ConstantQSpectrogram extends LogSpectrogram {
      * @param binsPerSemitone number of logarithmic bins per semitone
      * @param threads maximum number of worker threads
      * @param window periodic analysis window type
-     * @param decibels whether magnitudes are expressed in dBFS rather than linear units
+     * @param decibels whether values are expressed in dBFS rather than linear units
      * @return the computed spectrogram
      * @throws IOException if analysis or progress reporting fails or is interrupted
      */
@@ -168,7 +168,7 @@ public class ConstantQSpectrogram extends LogSpectrogram {
      * @param binsPerSemitone number of logarithmic bins per semitone
      * @param threads maximum number of worker threads
      * @param window periodic analysis window type
-     * @param decibels whether magnitudes are expressed in dBFS rather than linear units
+     * @param decibels whether values are expressed in dBFS rather than linear units
      * @param progress single-use progress handle
      * @return the computed spectrogram
      * @throws IOException if analysis or progress reporting fails or is interrupted
@@ -194,7 +194,7 @@ public class ConstantQSpectrogram extends LogSpectrogram {
                      * Reports a completed frequency row.
                      *
                      * @param bin zero-based frequency bin index
-                     * @param row magnitudes in frame order
+                     * @param row values in frame order
                      * @throws IOException if analysis or progress reporting fails or is interrupted
                      */
                     public void complete(int bin, float[] row) throws IOException {
@@ -244,7 +244,7 @@ public class ConstantQSpectrogram extends LogSpectrogram {
      * @param binsPerSemitone number of logarithmic bins per semitone
      * @param threads maximum number of worker threads
      * @param window periodic analysis window type
-     * @param decibels whether magnitudes are expressed in dBFS rather than linear units
+     * @param decibels whether values are expressed in dBFS rather than linear units
      * @param firstFrame first frame on the original hop grid, inclusive
      * @param endFrame exclusive end frame on the original hop grid
      * @return the computed spectrogram for the selected frame range
@@ -271,7 +271,7 @@ public class ConstantQSpectrogram extends LogSpectrogram {
      * @param binsPerSemitone number of logarithmic bins per semitone
      * @param threads maximum number of worker threads
      * @param window periodic analysis window type
-     * @param decibels whether magnitudes are expressed in dBFS rather than linear units
+     * @param decibels whether values are expressed in dBFS rather than linear units
      * @param firstFrame first frame on the original hop grid, inclusive
      * @param endFrame exclusive end frame on the original hop grid
      * @param progress single-use progress handle
@@ -302,7 +302,7 @@ public class ConstantQSpectrogram extends LogSpectrogram {
                      * Reports a completed frequency row.
                      *
                      * @param bin zero-based frequency bin index
-                     * @param row magnitudes in frame order
+                     * @param row values in frame order
                      * @throws IOException if analysis or progress reporting fails or is interrupted
                      */
                     public void complete(int bin, float[] row) throws IOException {
@@ -323,7 +323,7 @@ public class ConstantQSpectrogram extends LogSpectrogram {
          * Reports a completed frequency row.
          *
          * @param bin zero-based frequency bin index
-         * @param row magnitudes in frame order
+         * @param row values in frame order
          * @throws IOException if analysis or progress reporting fails or is interrupted
          */
         void complete(int bin, float[] row) throws IOException;
@@ -364,7 +364,7 @@ public class ConstantQSpectrogram extends LogSpectrogram {
      * @param window periodic analysis window type
      * @param windowScale positive multiplier for the nominal window length
      * @param observer optional observer notified of the computation and completed rows
-     * @param decibels whether magnitudes are expressed in dBFS rather than linear units
+     * @param decibels whether values are expressed in dBFS rather than linear units
      * @return the computed spectrogram
      * @throws IOException if analysis or progress reporting fails or is interrupted
      */
@@ -390,7 +390,7 @@ public class ConstantQSpectrogram extends LogSpectrogram {
      * @param windowScale positive multiplier for the nominal window length
      * @param binOrder optional order of unique, contiguous frequency bins to compute
      * @param observer optional observer notified of the computation and completed rows
-     * @param decibels whether magnitudes are expressed in dBFS rather than linear units
+     * @param decibels whether values are expressed in dBFS rather than linear units
      * @return the computed spectrogram
      * @throws IOException if analysis or progress reporting fails or is interrupted
      */
@@ -417,7 +417,7 @@ public class ConstantQSpectrogram extends LogSpectrogram {
      * @param windowScale positive multiplier for the nominal window length
      * @param binOrder optional order of unique, contiguous frequency bins to compute
      * @param observer optional observer notified of the computation and completed rows
-     * @param decibels whether magnitudes are expressed in dBFS rather than linear units
+     * @param decibels whether values are expressed in dBFS rather than linear units
      * @param firstFrame first frame on the original hop grid, inclusive
      * @param endFrame exclusive end frame on the original hop grid; -1 selects the full remaining range where supported
      * @return the computed spectrogram for the selected frames and bins
@@ -501,14 +501,14 @@ public class ConstantQSpectrogram extends LogSpectrogram {
         int frames = endFrame - firstFrame;
         // Store one row per frequency and one column per time frame.
         double[] frequencies = new double[analysisBins];
-        float[][] magnitudes = new float[analysisBins][frames];
+        float[][] values = new float[analysisBins][frames];
         for (int bin = 0; bin < analysisBins; ++bin)
             frequencies[bin] = minFrequency * Math.pow(2.0, (double) (firstBin + bin) / binsPerOctave);
 
         if (observer != null)
             observer.start(analysisBins, frames);
         if (frames == 0 || analysisBins == 0)
-            return new ConstantQSpectrogram(sampleRate, binsPerSecond, firstFrame, frames, frequencies, magnitudes, decibels);
+            return new ConstantQSpectrogram(sampleRate, hopSize, firstFrame, frames, frequencies, values, decibels);
 
         // Each task owns a frequency row, so workers need no cross-thread
         // accumulation. Limit the pool to the requested worker and bin counts.
@@ -519,18 +519,18 @@ public class ConstantQSpectrogram extends LogSpectrogram {
                 final int index = binOrder == null ? position : binOrder[position];
                 final int row = index - firstBin;
                 futures.add(executor.submit(() -> {
-                    calculateBin(input, sampleRate, hopSize, firstFrame, frequencies[row], q, window, magnitudes[row]);
+                    calculateBin(input, sampleRate, hopSize, firstFrame, frequencies[row], q, window, values[row]);
                     // Convert the finished linear row before notifying observers;
                     // progress callbacks therefore see the requested output units.
                     if (decibels) {
                         for (int frame = 0; frame < frames; ++frame) {
                             if ((frame & INTERRUPT_CHECK_MASK) == 0 && Thread.currentThread().isInterrupted())
                                 throw new InterruptedException();
-                            magnitudes[row][frame] = toDecibels(magnitudes[row][frame]);
+                            values[row][frame] = toDecibels(values[row][frame]);
                         }
                     }
                     if (observer != null)
-                        observer.complete(index, magnitudes[row]);
+                        observer.complete(index, values[row]);
                     return null;
                 }));
             }
@@ -546,11 +546,11 @@ public class ConstantQSpectrogram extends LogSpectrogram {
         } finally {
             executor.shutdownNow();
         }
-        return new ConstantQSpectrogram(sampleRate, binsPerSecond, firstFrame, frames, frequencies, magnitudes, decibels);
+        return new ConstantQSpectrogram(sampleRate, hopSize, firstFrame, frames, frequencies, values, decibels);
     }
 
     /**
-     * Calculates the magnitude row for one frequency bin.
+     * Calculates the value row for one frequency bin.
      *
      * @param samples normalized mono samples in [-1, 1]
      * @param sampleRate sample rate in samples per second
@@ -559,7 +559,7 @@ public class ConstantQSpectrogram extends LogSpectrogram {
      * @param frequency center frequency in Hz
      * @param q scaled constant-Q frequency-to-spacing ratio
      * @param windowType periodic analysis window type
-     * @param output destination array for the calculated magnitudes
+     * @param output destination array for the calculated values
      * @throws InterruptedException if the worker thread is interrupted
      */
     private static void calculateBin(double[] samples, double sampleRate, int hopSize, int firstFrame,
@@ -583,7 +583,7 @@ public class ConstantQSpectrogram extends LogSpectrogram {
         // Precompute the complex, windowed carrier once per bin and reuse it
         // at every frame. Splitting it into left and right offsets avoids
         // negative array indices in the correlation loops. The positive sine
-        // convention affects phase sign but not the magnitude returned here.
+        // convention affects phase sign but not the value returned here.
         double angularFrequency = 2.0 * Math.PI * frequency / sampleRate;
         for (int offset = -leftRadius; offset <= rightRadius; ++offset) {
             if ((offset & KERNEL_INTERRUPT_CHECK_MASK) == 0 && Thread.currentThread().isInterrupted())
@@ -604,7 +604,7 @@ public class ConstantQSpectrogram extends LogSpectrogram {
         // full window sum. Keep that denominator even at signal boundaries:
         // zero padding attenuates partial windows rather than renormalizing them.
         // A real sinusoid normally has positive and negative frequency components;
-        // multiply the positive-frequency magnitude by two to approximate its
+        // multiply the positive-frequency value by two to approximate its
         // amplitude. Nyquist is its own negative-frequency counterpart, so do
         // not double it. Near DC or Nyquist the approximation can be less accurate.
         double scale = (frequency == sampleRate / 2.0 ? 1.0 : 2.0) / (length * window.getCoherentGain());
@@ -619,7 +619,7 @@ public class ConstantQSpectrogram extends LogSpectrogram {
             // Correlate only samples within the signal. Their missing neighbors
             // contribute zero, so neither padding arrays nor out-of-range reads
             // are needed. Separate real and imaginary sums preserve phase until
-            // the coefficient magnitude is formed.
+            // the coefficient value is formed.
             int left = Math.min(leftRadius, center);
             int right = Math.min(rightRadius, samples.length - 1 - center);
             for (int offset = 1; offset <= left; ++offset) {
@@ -636,7 +636,7 @@ public class ConstantQSpectrogram extends LogSpectrogram {
                 re += sample * rightReal[offset];
                 im += sample * rightImaginary[offset];
             }
-            // The magnitude is independent of phase; scaling approximately
+            // The value is independent of phase; scaling approximately
             // restores sinusoid amplitude. Phase and individual harmonic
             // components are not retained in this row.
             output[frame] = (float) (Math.hypot(re, im) * scale);
