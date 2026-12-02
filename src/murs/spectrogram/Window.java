@@ -26,25 +26,27 @@ import java.util.concurrent.ConcurrentMap;
  */
 public final class Window {
     public enum Type {
-        /**
-         * Calculates the Hann window value at the given phase.
-         *
-         * @param phase window phase in radians
-         * @return the window value at the phase
-         */
+
         HANN(0.5) {
+            /**
+             * Calculates the Hann window value at the given phase.
+             *
+             * @param phase window phase in radians
+             * @return the window value at the phase
+             */
             @Override
             double value(double phase) {
                 return 0.5 - 0.5 * Math.cos(phase);
             }
         },
-        /**
-         * Calculates the Blackman-Harris window value at the given phase.
-         *
-         * @param phase window phase in radians
-         * @return the window value at the phase
-         */
+
         BLACKMAN_HARRIS(0.35875) {
+            /**
+             * Calculates the Blackman-Harris window value at the given phase.
+             *
+             * @param phase window phase in radians
+             * @return the window value at the phase
+             */
             @Override
             double value(double phase) {
                 // Four-term periodic Blackman-Harris: lower sidelobes, wider main lobe.
