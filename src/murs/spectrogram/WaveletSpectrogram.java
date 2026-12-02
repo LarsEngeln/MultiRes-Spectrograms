@@ -40,8 +40,8 @@ public final class WaveletSpectrogram extends LogSpectrogram {
      * @param frequencies center frequencies in Hz, ordered by bin
      * @param magnitudes magnitude rows indexed by bin and then frame
      */
-    private WaveletSpectrogram(double sampleRate, int hopSize, int frameCount, double[] frequencies, float[][] magnitudes) {
-        super(sampleRate, hopSize, frameCount, frequencies, magnitudes);
+    private WaveletSpectrogram(double sampleRate, int binsPerSecond, int frameCount, double[] frequencies, float[][] magnitudes) {
+        super(sampleRate, binsPerSecond, frameCount, frequencies, magnitudes);
     }
 
     /**
@@ -53,7 +53,7 @@ public final class WaveletSpectrogram extends LogSpectrogram {
      *
      * @param samples normalized mono PCM samples in the range [-1, 1]
      * @param sampleRate samples per second
-     * @param hopSize distance between output frames, in samples
+     * @param binsPerSecond number of output frames per second
      * @param minFrequency lowest center frequency in Hz
      * @param maxFrequency highest permitted center frequency in Hz, at most Nyquist
      * @param binsPerSemitone number of logarithmic bins per semitone
@@ -61,16 +61,17 @@ public final class WaveletSpectrogram extends LogSpectrogram {
      * @return the computed spectrogram
      * @throws IOException if a worker fails or the calling thread is interrupted
      */
-    public static WaveletSpectrogram compute(double[] samples, double sampleRate, int hopSize,
+    public static WaveletSpectrogram compute(double[] samples, double sampleRate, int binsPerSecond,
                                               double minFrequency, double maxFrequency,
                                               int binsPerSemitone, int threads) throws IOException {
         if (samples == null || !Double.isFinite(sampleRate) || sampleRate <= 0.0
-                || hopSize <= 0 || !Double.isFinite(minFrequency) || minFrequency <= 0.0
+                || binsPerSecond <= 0 || !Double.isFinite(minFrequency) || minFrequency <= 0.0
                 || !Double.isFinite(maxFrequency) || maxFrequency < minFrequency
                 || maxFrequency > sampleRate / 2.0 || binsPerSemitone < 1
                 || binsPerSemitone > 1000 || threads < 1) {
             throw new IllegalArgumentException("Invalid wavelet analysis parameters");
         }
+        int hopSize = hopSizeForBinsPerSecond(sampleRate, binsPerSecond);
         double[] input = samples.clone();
         for (double sample : input) {
             if (!Double.isFinite(sample) || Math.abs(sample) > 1.0)
@@ -90,7 +91,7 @@ public final class WaveletSpectrogram extends LogSpectrogram {
             frequencies[bin] = minFrequency * Math.pow(2.0, (double) bin / binsPerOctave);
 
         if (frames == 0)
-            return new WaveletSpectrogram(sampleRate, hopSize, frames, frequencies, magnitudes);
+            return new WaveletSpectrogram(sampleRate, binsPerSecond, frames, frequencies, magnitudes);
 
         // Set the Morlet frequency-to-bandwidth ratio using the nominal bin spacing;
         // omega sets the Gaussian power response's full width at half maximum.
@@ -119,7 +120,7 @@ public final class WaveletSpectrogram extends LogSpectrogram {
         } finally {
             executor.shutdownNow();
         }
-        return new WaveletSpectrogram(sampleRate, hopSize, frames, frequencies, magnitudes);
+        return new WaveletSpectrogram(sampleRate, binsPerSecond, frames, frequencies, magnitudes);
     }
 
     /**

@@ -46,10 +46,10 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
      * @param shortSpectrogram short-window analysis
      * @param longSpectrogram long-window analysis, possibly restricted to higher bins
      */
-    private MultiResolutionConstantQSpectrogram(double sampleRate, int hopSize, int firstFrame, double[] frequencies,
+    private MultiResolutionConstantQSpectrogram(double sampleRate, int binsPerSecond, int firstFrame, double[] frequencies,
                                                 float[][] magnitudes, ConstantQSpectrogram shortSpectrogram,
                                                 ConstantQSpectrogram longSpectrogram) {
-        super(sampleRate, hopSize, firstFrame, shortSpectrogram.getFrameCount(), frequencies, magnitudes, shortSpectrogram.isDecibels());
+        super(sampleRate, binsPerSecond, firstFrame, shortSpectrogram.getFrameCount(), frequencies, magnitudes, shortSpectrogram.isDecibels());
         this.shortSpectrogram = shortSpectrogram;
         this.longSpectrogram = longSpectrogram;
     }
@@ -64,7 +64,7 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
      *
      * @param samples normalized mono samples in [-1, 1]
      * @param sampleRate samples per second
-     * @param hopSize distance between frame centers in samples
+     * @param binsPerSecond number of time frames per second
      * @param minFrequency lowest center frequency in Hz
      * @param maxFrequency highest permitted center frequency in Hz, at most Nyquist
      * @param binsPerSemitone number of logarithmic bins per semitone
@@ -75,12 +75,13 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
      * @return the combined spectrogram and its individual analyses
      * @throws IOException if a worker fails or the caller is interrupted
      */
-    public static MultiResolutionConstantQSpectrogram compute(double[] samples, double sampleRate, int hopSize,
+    public static MultiResolutionConstantQSpectrogram compute(double[] samples, double sampleRate, int binsPerSecond,
                                                               double minFrequency, double maxFrequency,
                                                               int binsPerSemitone, int threads,
                                                               Window.Type window,
                                                               double shortWindowScale, double longWindowScale) throws IOException {
-        return computeInternal(samples, sampleRate, hopSize, minFrequency, maxFrequency, binsPerSemitone,
+        return computeInternal(samples, sampleRate, binsPerSecond,
+                minFrequency, maxFrequency, binsPerSemitone,
                 threads, window, shortWindowScale, longWindowScale, true, true, null);
     }
 
@@ -89,7 +90,7 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
      *
      * @param samples normalized mono samples in [-1, 1]
      * @param sampleRate sample rate in samples per second
-     * @param hopSize distance between frame centers in samples
+     * @param binsPerSecond number of time frames per second
      * @param minFrequency lowest center frequency in Hz
      * @param maxFrequency highest permitted center frequency in Hz, at most Nyquist
      * @param binsPerSemitone number of logarithmic bins per semitone
@@ -101,13 +102,14 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
      * @return the computed spectrogram
      * @throws IOException if analysis or progress reporting fails or is interrupted
      */
-    public static MultiResolutionConstantQSpectrogram compute(double[] samples, double sampleRate, int hopSize,
+    public static MultiResolutionConstantQSpectrogram compute(double[] samples, double sampleRate, int binsPerSecond,
                                                               double minFrequency, double maxFrequency,
                                                               int binsPerSemitone, int threads,
                                                               Window.Type window,
                                                               double shortWindowScale, double longWindowScale,
                                                               boolean decibels) throws IOException {
-        return computeInternal(samples, sampleRate, hopSize, minFrequency, maxFrequency, binsPerSemitone,
+        return computeInternal(samples, sampleRate, binsPerSecond,
+                minFrequency, maxFrequency, binsPerSemitone,
                 threads, window, shortWindowScale, longWindowScale, decibels, true, null);
     }
 
@@ -117,7 +119,7 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
      * @param adaptiveLowCut skip long-window bins below the lowest short-window row above average energy
      * @param samples normalized mono samples in [-1, 1]
      * @param sampleRate sample rate in samples per second
-     * @param hopSize distance between frame centers in samples
+     * @param binsPerSecond number of time frames per second
      * @param minFrequency lowest center frequency in Hz
      * @param maxFrequency highest permitted center frequency in Hz, at most Nyquist
      * @param binsPerSemitone number of logarithmic bins per semitone
@@ -128,13 +130,14 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
      * @return the computed spectrogram
      * @throws IOException if analysis or progress reporting fails or is interrupted
      */
-    public static MultiResolutionConstantQSpectrogram compute(double[] samples, double sampleRate, int hopSize,
+    public static MultiResolutionConstantQSpectrogram compute(double[] samples, double sampleRate, int binsPerSecond,
                                                               double minFrequency, double maxFrequency,
                                                               int binsPerSemitone, int threads,
                                                               Window.Type window,
                                                               double shortWindowScale, double longWindowScale,
                                                               boolean decibels, boolean adaptiveLowCut) throws IOException {
-        return computeInternal(samples, sampleRate, hopSize, minFrequency, maxFrequency, binsPerSemitone,
+        return computeInternal(samples, sampleRate, binsPerSecond,
+                minFrequency, maxFrequency, binsPerSemitone,
                 threads, window, shortWindowScale, longWindowScale, decibels, adaptiveLowCut, null);
     }
 
@@ -149,7 +152,7 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
      * Each computed final row is emitted as soon as its long-window row has been combined.
      * @param samples normalized mono samples in [-1, 1]
      * @param sampleRate sample rate in samples per second
-     * @param hopSize distance between frame centers in samples
+     * @param binsPerSecond number of time frames per second
      * @param minFrequency lowest center frequency in Hz
      * @param maxFrequency highest permitted center frequency in Hz, at most Nyquist
      * @param binsPerSemitone number of logarithmic bins per semitone
@@ -161,13 +164,13 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
      * @return the computed spectrogram
      * @throws IOException if analysis or progress reporting fails or is interrupted
      */
-    public static MultiResolutionConstantQSpectrogram compute(double[] samples, double sampleRate, int hopSize,
+    public static MultiResolutionConstantQSpectrogram compute(double[] samples, double sampleRate, int binsPerSecond,
                                                               double minFrequency, double maxFrequency,
                                                               int binsPerSemitone, int threads,
                                                               Window.Type window,
                                                               double shortWindowScale, double longWindowScale,
                                                               SpectrogramProgress progress) throws IOException {
-        return compute(samples, sampleRate, hopSize, minFrequency, maxFrequency, binsPerSemitone, threads,
+        return compute(samples, sampleRate, binsPerSecond, minFrequency, maxFrequency, binsPerSemitone, threads,
                 window, shortWindowScale, longWindowScale, true, true, progress);
     }
 
@@ -176,7 +179,7 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
      *
      * @param samples normalized mono samples in [-1, 1]
      * @param sampleRate sample rate in samples per second
-     * @param hopSize distance between frame centers in samples
+     * @param binsPerSecond number of time frames per second
      * @param minFrequency lowest center frequency in Hz
      * @param maxFrequency highest permitted center frequency in Hz, at most Nyquist
      * @param binsPerSemitone number of logarithmic bins per semitone
@@ -189,7 +192,7 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
      * @return the computed spectrogram
      * @throws IOException if analysis or progress reporting fails or is interrupted
      */
-    public static MultiResolutionConstantQSpectrogram compute(double[] samples, double sampleRate, int hopSize,
+    public static MultiResolutionConstantQSpectrogram compute(double[] samples, double sampleRate, int binsPerSecond,
                                                               double minFrequency, double maxFrequency,
                                                               int binsPerSemitone, int threads,
                                                               Window.Type window,
@@ -198,7 +201,7 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
                                                               SpectrogramProgress progress) throws IOException {
         if (progress == null)
             throw new IllegalArgumentException("Progress handle must not be null");
-        return compute(samples, sampleRate, hopSize, minFrequency, maxFrequency, binsPerSemitone, threads,
+        return compute(samples, sampleRate, binsPerSecond, minFrequency, maxFrequency, binsPerSemitone, threads,
                 window, shortWindowScale, longWindowScale, decibels, true, progress);
     }
 
@@ -208,7 +211,7 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
      * @param adaptiveLowCut skip long-window bins below the lowest short-window row above average energy
      * @param samples normalized mono samples in [-1, 1]
      * @param sampleRate sample rate in samples per second
-     * @param hopSize distance between frame centers in samples
+     * @param binsPerSecond number of time frames per second
      * @param minFrequency lowest center frequency in Hz
      * @param maxFrequency highest permitted center frequency in Hz, at most Nyquist
      * @param binsPerSemitone number of logarithmic bins per semitone
@@ -220,7 +223,7 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
      * @return the computed spectrogram
      * @throws IOException if analysis or progress reporting fails or is interrupted
      */
-    public static MultiResolutionConstantQSpectrogram compute(double[] samples, double sampleRate, int hopSize,
+    public static MultiResolutionConstantQSpectrogram compute(double[] samples, double sampleRate, int binsPerSecond,
                                                               double minFrequency, double maxFrequency,
                                                               int binsPerSemitone, int threads,
                                                               Window.Type window,
@@ -229,7 +232,8 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
                                                               SpectrogramProgress progress) throws IOException {
         if (progress == null)
             throw new IllegalArgumentException("Progress handle must not be null");
-        return computeInternal(samples, sampleRate, hopSize, minFrequency, maxFrequency, binsPerSemitone,
+        return computeInternal(samples, sampleRate, binsPerSecond,
+                minFrequency, maxFrequency, binsPerSemitone,
                 threads, window, shortWindowScale, longWindowScale, decibels, adaptiveLowCut, progress);
     }
 
@@ -244,7 +248,7 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
      * @param endFrame last frame to compute, exclusive
      * @param samples normalized mono samples in [-1, 1]
      * @param sampleRate sample rate in samples per second
-     * @param hopSize distance between frame centers in samples
+     * @param binsPerSecond number of time frames per second
      * @param minFrequency lowest center frequency in Hz
      * @param maxFrequency highest permitted center frequency in Hz, at most Nyquist
      * @param binsPerSemitone number of logarithmic bins per semitone
@@ -256,12 +260,12 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
      * @throws IllegalArgumentException if the range or analysis parameters are invalid
      * @throws IOException if a worker fails or the caller is interrupted
      */
-    public static MultiResolutionConstantQSpectrogram computeFrames(double[] samples, double sampleRate, int hopSize,
+    public static MultiResolutionConstantQSpectrogram computeFrames(double[] samples, double sampleRate, int binsPerSecond,
                                                                      double minFrequency, double maxFrequency,
                                                                      int binsPerSemitone, int threads, Window.Type window,
                                                                      double shortWindowScale, double longWindowScale,
                                                                      int firstFrame, int endFrame) throws IOException {
-        return computeFrames(samples, sampleRate, hopSize, minFrequency, maxFrequency, binsPerSemitone, threads,
+        return computeFrames(samples, sampleRate, binsPerSecond, minFrequency, maxFrequency, binsPerSemitone, threads,
                 window, shortWindowScale, longWindowScale, true, true, firstFrame, endFrame);
     }
 
@@ -270,7 +274,7 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
      *
      * @param samples normalized mono samples in [-1, 1]
      * @param sampleRate sample rate in samples per second
-     * @param hopSize distance between frame centers in samples
+     * @param binsPerSecond number of time frames per second
      * @param minFrequency lowest center frequency in Hz
      * @param maxFrequency highest permitted center frequency in Hz, at most Nyquist
      * @param binsPerSemitone number of logarithmic bins per semitone
@@ -285,7 +289,7 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
      * @return the computed spectrogram for the selected frame range
      * @throws IOException if analysis or progress reporting fails or is interrupted
      */
-    public static MultiResolutionConstantQSpectrogram computeFrames(double[] samples, double sampleRate, int hopSize,
+    public static MultiResolutionConstantQSpectrogram computeFrames(double[] samples, double sampleRate, int binsPerSecond,
                                                                      double minFrequency, double maxFrequency,
                                                                      int binsPerSemitone, int threads, Window.Type window,
                                                                      double shortWindowScale, double longWindowScale,
@@ -293,7 +297,8 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
                                                                      int firstFrame, int endFrame) throws IOException {
         if (firstFrame < 0 || endFrame < firstFrame)
             throw new IllegalArgumentException("Invalid constant-Q frame range");
-        return computeInternal(samples, sampleRate, hopSize, minFrequency, maxFrequency, binsPerSemitone, threads,
+        return computeInternal(samples, sampleRate, binsPerSecond,
+                minFrequency, maxFrequency, binsPerSemitone, threads,
                 window, shortWindowScale, longWindowScale, decibels, adaptiveLowCut, null, firstFrame, endFrame);
     }
 
@@ -302,7 +307,7 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
      *
      * @param samples normalized mono samples in [-1, 1]
      * @param sampleRate sample rate in samples per second
-     * @param hopSize distance between frame centers in samples
+     * @param binsPerSecond number of time frames per second
      * @param minFrequency lowest center frequency in Hz
      * @param maxFrequency highest permitted center frequency in Hz, at most Nyquist
      * @param binsPerSemitone number of logarithmic bins per semitone
@@ -318,7 +323,7 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
      * @return the computed spectrogram for the selected frame range
      * @throws IOException if analysis or progress reporting fails or is interrupted
      */
-    public static MultiResolutionConstantQSpectrogram computeFrames(double[] samples, double sampleRate, int hopSize,
+    public static MultiResolutionConstantQSpectrogram computeFrames(double[] samples, double sampleRate, int binsPerSecond,
                                                                      double minFrequency, double maxFrequency,
                                                                      int binsPerSemitone, int threads, Window.Type window,
                                                                      double shortWindowScale, double longWindowScale,
@@ -329,7 +334,8 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
             throw new IllegalArgumentException("Progress handle must not be null");
         if (firstFrame < 0 || endFrame < firstFrame)
             throw new IllegalArgumentException("Invalid constant-Q frame range");
-        return computeInternal(samples, sampleRate, hopSize, minFrequency, maxFrequency, binsPerSemitone, threads,
+        return computeInternal(samples, sampleRate, binsPerSecond,
+                minFrequency, maxFrequency, binsPerSemitone, threads,
                 window, shortWindowScale, longWindowScale, decibels, adaptiveLowCut, progress, firstFrame, endFrame);
     }
 
@@ -338,7 +344,7 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
      *
      * @param samples normalized mono samples in [-1, 1]
      * @param sampleRate sample rate in samples per second
-     * @param hopSize distance between frame centers in samples
+     * @param binsPerSecond number of time frames per second
      * @param minFrequency lowest center frequency in Hz
      * @param maxFrequency highest permitted center frequency in Hz, at most Nyquist
      * @param binsPerSemitone number of logarithmic bins per semitone
@@ -352,14 +358,14 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
      * @return the combined spectrogram and its component analyses
      * @throws IOException if analysis or progress reporting fails or is interrupted
      */
-    private static MultiResolutionConstantQSpectrogram computeInternal(double[] samples, double sampleRate, int hopSize,
+    private static MultiResolutionConstantQSpectrogram computeInternal(double[] samples, double sampleRate, int binsPerSecond,
                                                               double minFrequency, double maxFrequency,
                                                               int binsPerSemitone, int threads,
                                                               Window.Type window,
                                                               double shortWindowScale, double longWindowScale,
                                                               boolean decibels, boolean adaptiveLowCut,
                                                               SpectrogramProgress progress) throws IOException {
-        return computeInternal(samples, sampleRate, hopSize, minFrequency, maxFrequency, binsPerSemitone, threads,
+        return computeInternal(samples, sampleRate, binsPerSecond, minFrequency, maxFrequency, binsPerSemitone, threads,
                 window, shortWindowScale, longWindowScale, decibels, adaptiveLowCut, progress, 0, -1);
     }
 
@@ -368,7 +374,7 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
      *
      * @param samples normalized mono samples in [-1, 1]
      * @param sampleRate sample rate in samples per second
-     * @param hopSize distance between frame centers in samples
+     * @param binsPerSecond number of time frames per second
      * @param minFrequency lowest center frequency in Hz
      * @param maxFrequency highest permitted center frequency in Hz, at most Nyquist
      * @param binsPerSemitone number of logarithmic bins per semitone
@@ -384,7 +390,7 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
      * @return the combined spectrogram and its component analyses
      * @throws IOException if analysis or progress reporting fails or is interrupted
      */
-    private static MultiResolutionConstantQSpectrogram computeInternal(double[] samples, double sampleRate, int hopSize,
+    private static MultiResolutionConstantQSpectrogram computeInternal(double[] samples, double sampleRate, int binsPerSecond,
                                                               double minFrequency, double maxFrequency,
                                                               int binsPerSemitone, int threads, Window.Type window,
                                                               double shortWindowScale, double longWindowScale,
@@ -398,7 +404,7 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
         // Snapshot once so both analyses see the same signal even if the caller changes it.
         double[] input = samples.clone();
         // Identical frequency bins and frame centers make the two magnitudes directly comparable.
-        ConstantQSpectrogram shortResult = ConstantQSpectrogram.computeRange(input, sampleRate, hopSize, minFrequency,
+        ConstantQSpectrogram shortResult = ConstantQSpectrogram.computeRange(input, sampleRate, binsPerSecond, minFrequency,
                 maxFrequency, binsPerSemitone, threads, window, shortWindowScale, null,
                 progress == null ? null : new ConstantQSpectrogram.BinObserver() {
                     /**
@@ -432,7 +438,7 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
             firstLongBin = Math.min(firstLongBin, bin);
         if (progress != null)
             progress.addTotalBins(frames == 0 ? 0 : binOrder.length);
-        ConstantQSpectrogram longResult = ConstantQSpectrogram.computeRange(input, sampleRate, hopSize, minFrequency,
+        ConstantQSpectrogram longResult = ConstantQSpectrogram.computeRange(input, sampleRate, binsPerSecond, minFrequency,
                 maxFrequency, binsPerSemitone, threads, window, longWindowScale,
                 binOrder,
                 progress == null ? null : new ConstantQSpectrogram.BinObserver() {
@@ -478,7 +484,8 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
                 }
             }
         }
-        return new MultiResolutionConstantQSpectrogram(sampleRate, hopSize, firstFrame, frequencies, magnitudes, shortResult, longResult);
+        return new MultiResolutionConstantQSpectrogram(sampleRate, binsPerSecond, firstFrame, frequencies, magnitudes,
+                shortResult, longResult);
     }
 
     /**

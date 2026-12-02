@@ -40,6 +40,23 @@ public abstract class LogSpectrogram {
     private final boolean decibels;
 
     /**
+     * Converts a requested frame rate to the integer sample spacing used by the analysis.
+     * Fractional sample intervals are truncated.
+     *
+     * @param sampleRate sample rate in samples per second
+     * @param binsPerSecond requested number of time frames per second
+     * @return sample distance between frame centers
+     */
+    protected static int hopSizeForBinsPerSecond(double sampleRate, int binsPerSecond) {
+        if (!Double.isFinite(sampleRate) || sampleRate <= 0.0 || binsPerSecond <= 0)
+            throw new IllegalArgumentException("Invalid sample rate or bins per second");
+        double hopSize = sampleRate / binsPerSecond;
+        if (hopSize < 1.0 || hopSize > Integer.MAX_VALUE)
+            throw new IllegalArgumentException("Derived hop size is out of range");
+        return (int) hopSize;
+    }
+
+    /**
      * Initializes a logarithmic spectrogram from its frequency and magnitude arrays.
      *
      * @param sampleRate sample rate in samples per second

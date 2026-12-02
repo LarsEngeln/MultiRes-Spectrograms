@@ -54,7 +54,7 @@ public class Example {
 
         MultiResolutionConstantQSpectrogram spectrogram =
                 MultiResolutionConstantQSpectrogram.compute(
-                        samples, sampleRate, 200, // samples, sample rate, hop size
+                        samples, sampleRate, 200, // samples, sample rate, bins per second
                         220.0, 2000.0, 1,         // frequency range [min, max], bins per semitone
                         7, Window.Type.HANN,      // worker threads, window
                         0.25, 1.0);                // short and long window scales
@@ -64,6 +64,9 @@ public class Example {
     }
 }
 ```
+
+The time-grid argument is `binsPerSecond`; the integer hop size is derived as
+`(int) (sampleRate / binsPerSecond)`, truncating fractional sample intervals.
 
 After compiling MuRS as above, save the example as `Example.java` and run:
 
