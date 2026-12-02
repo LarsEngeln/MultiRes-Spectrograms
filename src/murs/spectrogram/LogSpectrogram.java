@@ -170,7 +170,7 @@ public abstract class LogSpectrogram {
      *
      * @return the dBFS floor
      */
-    static float lowestDecibel() {
+    public static float lowestDecibel() {
         return -120.0f;
     }
 
@@ -180,7 +180,7 @@ public abstract class LogSpectrogram {
      * @param magnitude linear magnitude
      * @return the magnitude in dBFS, floored at the minimum
      */
-    static float toDecibels(float magnitude) {
+    public static float toDecibels(float magnitude) {
         return (float) Math.max(lowestDecibel(), 20.0 * Math.log10(magnitude));
     }
 
