@@ -36,8 +36,8 @@ public abstract class LogSpectrogram {
     private final int firstFrame;
     private final int frameCount;
     private final double[] frequencies;
-    private final float[][] magnitudes;
-    private final boolean decibels;
+    private final float[][] values;
+    private final boolean isDecibels;
 
     /**
      * Converts a requested frame rate to the integer sample spacing used by the analysis.
@@ -76,11 +76,11 @@ public abstract class LogSpectrogram {
      * @param hopSize distance between frame centers in samples
      * @param frameCount number of time frames
      * @param frequencies center frequencies in Hz, ordered by bin
-     * @param magnitudes magnitude rows indexed by bin and then frame
-     * @param decibels whether magnitudes are expressed in dBFS rather than linear units
+     * @param values magnitude rows indexed by bin and then frame
+     * @param isDecibels whether magnitudes are expressed in dBFS rather than linear units
      */
-    public LogSpectrogram(double sampleRate, int hopSize, int frameCount, double[] frequencies, float[][] magnitudes, boolean decibels) {
-        this(sampleRate, hopSize, 0, frameCount, frequencies, magnitudes, decibels);
+    public LogSpectrogram(double sampleRate, int hopSize, int frameCount, double[] frequencies, float[][] values, boolean isDecibels) {
+        this(sampleRate, hopSize, 0, frameCount, frequencies, values, isDecibels);
     }
 
     /**
@@ -91,18 +91,18 @@ public abstract class LogSpectrogram {
      * @param firstFrame first frame on the original hop grid, inclusive
      * @param frameCount number of time frames
      * @param frequencies center frequencies in Hz, ordered by bin
-     * @param magnitudes magnitude rows indexed by bin and then frame
-     * @param decibels whether magnitudes are expressed in dBFS rather than linear units
+     * @param values magnitude rows indexed by bin and then frame
+     * @param isDecibels whether magnitudes are expressed in dBFS rather than linear units
      */
     public LogSpectrogram(double sampleRate, int hopSize, int firstFrame, int frameCount,
-                   double[] frequencies, float[][] magnitudes, boolean decibels) {
+                          double[] frequencies, float[][] values, boolean isDecibels) {
         this.sampleRate = sampleRate;
         this.hopSize = hopSize;
         this.firstFrame = firstFrame;
         this.frameCount = frameCount;
         this.frequencies = frequencies;
-        this.magnitudes = magnitudes;
-        this.decibels = decibels;
+        this.values = values;
+        this.isDecibels = isDecibels;
     }
 
     /**
@@ -146,6 +146,17 @@ public abstract class LogSpectrogram {
     }
 
     /**
+     * Returns the value at a local frame and frequency bin.
+     *
+     * @param frame zero-based local frame index
+     * @param bin zero-based frequency bin index
+     * @return the value in the spectrogram output units
+     */
+    public float getValue(int frame, int bin) {
+        return values[bin][frame];
+    }
+
+    /**
      * Returns the magnitude at a local frame and frequency bin.
      *
      * @param frame zero-based local frame index
@@ -153,7 +164,24 @@ public abstract class LogSpectrogram {
      * @return the magnitude in the spectrogram output units
      */
     public float getMagnitude(int frame, int bin) {
-        return magnitudes[bin][frame];
+        if(isDecibels)
+            return fromDecibel(values[bin][frame]);
+
+        return values[bin][frame];
+    }
+
+    /**
+     * Returns the decibel at a local frame and frequency bin.
+     *
+     * @param frame zero-based local frame index
+     * @param bin zero-based frequency bin index
+     * @return the decibel in the spectrogram output units
+     */
+    public float getDecibel(int frame, int bin) {
+        if(!isDecibels)
+            return toDecibels(values[bin][frame]);
+
+        return values[bin][frame];
     }
 
     /**
@@ -162,7 +190,7 @@ public abstract class LogSpectrogram {
      * @return true for dBFS values, false for linear magnitudes
      */
     public boolean isDecibels() {
-        return decibels;
+        return isDecibels;
     }
 
     /**
@@ -182,6 +210,16 @@ public abstract class LogSpectrogram {
      */
     public static float toDecibels(float magnitude) {
         return (float) Math.max(lowestDecibel(), 20.0 * Math.log10(magnitude));
+    }
+
+    /**
+     * Converts a dBFS to linear magnitude.
+     *
+     * @param decibel as dBFS
+     * @return the linear magnitude
+     */
+    public static float fromDecibel(float decibel) {
+        return (float) Math.pow(10.0, decibel * 0.05f);
     }
 
     /**
@@ -211,21 +249,21 @@ public abstract class LogSpectrogram {
             throw new IllegalArgumentException("A color gradient is required");
         if (frameCount == 0)
             return new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB);
-        float max = decibels ? lowestDecibel() : 0.0f;
+        float max = isDecibels ? lowestDecibel() : 0.0f;
         if (normalize)
-            for (float[] bin : magnitudes)
+            for (float[] bin : values)
                 for (float magnitude : bin)
                     max = Math.max(max, magnitude);
         BufferedImage image = new BufferedImage(frameCount, frequencies.length, BufferedImage.TYPE_INT_RGB);
-        if (normalize && (decibels ? max <= lowestDecibel() : max == 0.0f))
+        if (normalize && (isDecibels ? max <= lowestDecibel() : max == 0.0f))
             return image;
-        float upper = normalize ? max : (decibels ? 0.0f : 1.0f);
+        float upper = normalize ? max : (isDecibels ? 0.0f : 1.0f);
         for (int bin = 0; bin < frequencies.length; ++bin)
             for (int frame = 0; frame < frameCount; ++frame) {
-                float value = decibels ? (magnitudes[bin][frame] - lowestDecibel()) / (upper - lowestDecibel())
-                        : magnitudes[bin][frame] / upper;
+                float value = isDecibels ? (values[bin][frame] - lowestDecibel()) / (upper - lowestDecibel())
+                        : values[bin][frame] / upper;
                 value = Math.max(0.0f, Math.min(1.0f, value));
-                if (decibels && value == 0.0f) {
+                if (isDecibels && value == 0.0f) {
                     image.setRGB(frame, frequencies.length - 1 - bin, 0);
                     continue;
                 }

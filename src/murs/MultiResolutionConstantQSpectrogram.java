@@ -27,7 +27,7 @@ import java.util.Arrays;
  * Combines short- and long-window constant-Q analyses on a shared frequency grid.
  * The short window favors time localization; the long window favors frequency
  * selectivity. Where the long analysis is run, the combined value is their
- * pointwise minimum; below its adaptive low cut, short-window magnitudes are
+ * pointwise minimum; below its adaptive low cut, short-window values are
  * retained. This is a conservative visualization, not an invertible transform
  * or a calibrated amplitude estimate.
  * @author Lars Engeln
@@ -39,24 +39,24 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
      * Initializes a combined spectrogram and its component analyses.
      *
      * @param sampleRate sample rate in samples per second
-     * @param hopSize distance between frame centers in samples
+     * @param binsPerSecond number of time frames per second
      * @param firstFrame first frame on the original hop grid, inclusive
      * @param frequencies center frequencies in Hz, ordered by bin
-     * @param magnitudes magnitude rows indexed by bin and then frame
+     * @param values value rows indexed by bin and then frame
      * @param shortSpectrogram short-window analysis
      * @param longSpectrogram long-window analysis, possibly restricted to higher bins
      */
     private MultiResolutionConstantQSpectrogram(double sampleRate, int binsPerSecond, int firstFrame, double[] frequencies,
-                                                float[][] magnitudes, ConstantQSpectrogram shortSpectrogram,
+                                                float[][] values, ConstantQSpectrogram shortSpectrogram,
                                                 ConstantQSpectrogram longSpectrogram) {
-        super(sampleRate, binsPerSecond, firstFrame, shortSpectrogram.getFrameCount(), frequencies, magnitudes, shortSpectrogram.isDecibels());
+        super(sampleRate, binsPerSecond, firstFrame, shortSpectrogram.getFrameCount(), frequencies, values, shortSpectrogram.isDecibels());
         this.shortSpectrogram = shortSpectrogram;
         this.longSpectrogram = longSpectrogram;
     }
 
     /**
      * Computes two constant-Q analyses sequentially, each parallelized over bins, and
-     * combines their magnitudes with a pointwise minimum where both are computed.
+     * combines their values with a pointwise minimum where both are computed.
      * Their window lengths are ceil(scale * Q * sampleRate / frequency), where Q is defined by the
      * common bins-per-octave grid. The same periodic window, normalization,
      * frame centers and zero padding are used in both analyses. Adaptive low cut
@@ -86,7 +86,7 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
     }
 
     /**
-     * Select dBFS (true) or linear magnitudes (false) for both analyses and their minimum.
+     * Select dBFS (true) or linear values (false) for both analyses and their minimum.
      *
      * @param samples normalized mono samples in [-1, 1]
      * @param sampleRate sample rate in samples per second
@@ -98,7 +98,7 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
      * @param window periodic analysis window type
      * @param shortWindowScale positive multiplier for the short window length
      * @param longWindowScale long window multiplier, greater than shortWindowScale
-     * @param decibels whether magnitudes are expressed in dBFS rather than linear units
+     * @param isDecibels whether values are expressed in dBFS rather than linear units
      * @return the computed spectrogram
      * @throws IOException if analysis or progress reporting fails or is interrupted
      */
@@ -107,15 +107,15 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
                                                               int binsPerSemitone, int threads,
                                                               Window.Type window,
                                                               double shortWindowScale, double longWindowScale,
-                                                              boolean decibels) throws IOException {
+                                                              boolean isDecibels) throws IOException {
         return computeInternal(samples, sampleRate, binsPerSecond,
                 minFrequency, maxFrequency, binsPerSemitone,
-                threads, window, shortWindowScale, longWindowScale, decibels, true, null);
+                threads, window, shortWindowScale, longWindowScale, isDecibels, true, null);
     }
 
     /**
-     * Select dBFS or linear magnitudes and control adaptive low-frequency pruning.
-     * @param decibels return dBFS values instead of linear magnitudes
+     * Select dBFS or linear values and control adaptive low-frequency pruning.
+     * @param isDecibels return dBFS values instead of linear values
      * @param adaptiveLowCut skip long-window bins below the lowest short-window row above average energy
      * @param samples normalized mono samples in [-1, 1]
      * @param sampleRate sample rate in samples per second
@@ -135,10 +135,10 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
                                                               int binsPerSemitone, int threads,
                                                               Window.Type window,
                                                               double shortWindowScale, double longWindowScale,
-                                                              boolean decibels, boolean adaptiveLowCut) throws IOException {
+                                                              boolean isDecibels, boolean adaptiveLowCut) throws IOException {
         return computeInternal(samples, sampleRate, binsPerSecond,
                 minFrequency, maxFrequency, binsPerSemitone,
-                threads, window, shortWindowScale, longWindowScale, decibels, adaptiveLowCut, null);
+                threads, window, shortWindowScale, longWindowScale, isDecibels, adaptiveLowCut, null);
     }
 
     /**
@@ -148,7 +148,7 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
      * rows; equal-energy bins retain ascending frequency order. By default,
      * only bins from the lowest short-window row above the mean row energy
      * upward are included in the long-window analysis. Lower bins retain their
-     * short-window magnitudes in the combined result.
+     * short-window values in the combined result.
      * Each computed final row is emitted as soon as its long-window row has been combined.
      * @param samples normalized mono samples in [-1, 1]
      * @param sampleRate sample rate in samples per second
@@ -187,7 +187,7 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
      * @param window periodic analysis window type
      * @param shortWindowScale positive multiplier for the short window length
      * @param longWindowScale long window multiplier, greater than shortWindowScale
-     * @param decibels whether magnitudes are expressed in dBFS rather than linear units
+     * @param isDecibels whether values are expressed in dBFS rather than linear units
      * @param progress single-use progress handle
      * @return the computed spectrogram
      * @throws IOException if analysis or progress reporting fails or is interrupted
@@ -197,17 +197,17 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
                                                               int binsPerSemitone, int threads,
                                                               Window.Type window,
                                                               double shortWindowScale, double longWindowScale,
-                                                              boolean decibels,
+                                                              boolean isDecibels,
                                                               SpectrogramProgress progress) throws IOException {
         if (progress == null)
             throw new IllegalArgumentException("Progress handle must not be null");
         return compute(samples, sampleRate, binsPerSecond, minFrequency, maxFrequency, binsPerSemitone, threads,
-                window, shortWindowScale, longWindowScale, decibels, true, progress);
+                window, shortWindowScale, longWindowScale, isDecibels, true, progress);
     }
 
     /**
      * Select output units and adaptive low-frequency pruning, and report computed rows.
-     * @param decibels report dBFS values instead of linear magnitudes
+     * @param isDecibels report dBFS values instead of linear values
      * @param adaptiveLowCut skip long-window bins below the lowest short-window row above average energy
      * @param samples normalized mono samples in [-1, 1]
      * @param sampleRate sample rate in samples per second
@@ -228,13 +228,13 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
                                                               int binsPerSemitone, int threads,
                                                               Window.Type window,
                                                               double shortWindowScale, double longWindowScale,
-                                                              boolean decibels, boolean adaptiveLowCut,
+                                                              boolean isDecibels, boolean adaptiveLowCut,
                                                               SpectrogramProgress progress) throws IOException {
         if (progress == null)
             throw new IllegalArgumentException("Progress handle must not be null");
         return computeInternal(samples, sampleRate, binsPerSecond,
                 minFrequency, maxFrequency, binsPerSemitone,
-                threads, window, shortWindowScale, longWindowScale, decibels, adaptiveLowCut, progress);
+                threads, window, shortWindowScale, longWindowScale, isDecibels, adaptiveLowCut, progress);
     }
 
     /**
@@ -282,7 +282,7 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
      * @param window periodic analysis window type
      * @param shortWindowScale positive multiplier for the short window length
      * @param longWindowScale long window multiplier, greater than shortWindowScale
-     * @param decibels whether magnitudes are expressed in dBFS rather than linear units
+     * @param isDecibels whether values are expressed in dBFS rather than linear units
      * @param adaptiveLowCut whether to skip low-frequency long-window bins based on short-window energy
      * @param firstFrame first frame on the original hop grid, inclusive
      * @param endFrame exclusive end frame on the original hop grid
@@ -293,13 +293,13 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
                                                                      double minFrequency, double maxFrequency,
                                                                      int binsPerSemitone, int threads, Window.Type window,
                                                                      double shortWindowScale, double longWindowScale,
-                                                                     boolean decibels, boolean adaptiveLowCut,
+                                                                     boolean isDecibels, boolean adaptiveLowCut,
                                                                      int firstFrame, int endFrame) throws IOException {
         if (firstFrame < 0 || endFrame < firstFrame)
             throw new IllegalArgumentException("Invalid constant-Q frame range");
         return computeInternal(samples, sampleRate, binsPerSecond,
                 minFrequency, maxFrequency, binsPerSemitone, threads,
-                window, shortWindowScale, longWindowScale, decibels, adaptiveLowCut, null, firstFrame, endFrame);
+                window, shortWindowScale, longWindowScale, isDecibels, adaptiveLowCut, null, firstFrame, endFrame);
     }
 
     /**
@@ -315,7 +315,7 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
      * @param window periodic analysis window type
      * @param shortWindowScale positive multiplier for the short window length
      * @param longWindowScale long window multiplier, greater than shortWindowScale
-     * @param decibels whether magnitudes are expressed in dBFS rather than linear units
+     * @param isDecibels whether values are expressed in dBFS rather than linear units
      * @param adaptiveLowCut whether to skip low-frequency long-window bins based on short-window energy
      * @param firstFrame first frame on the original hop grid, inclusive
      * @param endFrame exclusive end frame on the original hop grid
@@ -327,7 +327,7 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
                                                                      double minFrequency, double maxFrequency,
                                                                      int binsPerSemitone, int threads, Window.Type window,
                                                                      double shortWindowScale, double longWindowScale,
-                                                                     boolean decibels, boolean adaptiveLowCut,
+                                                                     boolean isDecibels, boolean adaptiveLowCut,
                                                                      int firstFrame, int endFrame,
                                                                      SpectrogramProgress progress) throws IOException {
         if (progress == null)
@@ -336,7 +336,7 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
             throw new IllegalArgumentException("Invalid constant-Q frame range");
         return computeInternal(samples, sampleRate, binsPerSecond,
                 minFrequency, maxFrequency, binsPerSemitone, threads,
-                window, shortWindowScale, longWindowScale, decibels, adaptiveLowCut, progress, firstFrame, endFrame);
+                window, shortWindowScale, longWindowScale, isDecibels, adaptiveLowCut, progress, firstFrame, endFrame);
     }
 
     /**
@@ -352,7 +352,7 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
      * @param window periodic analysis window type
      * @param shortWindowScale positive multiplier for the short window length
      * @param longWindowScale long window multiplier, greater than shortWindowScale
-     * @param decibels whether magnitudes are expressed in dBFS rather than linear units
+     * @param isDecibels whether values are expressed in dBFS rather than linear units
      * @param adaptiveLowCut whether to skip low-frequency long-window bins based on short-window energy
      * @param progress single-use progress handle
      * @return the combined spectrogram and its component analyses
@@ -363,10 +363,10 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
                                                               int binsPerSemitone, int threads,
                                                               Window.Type window,
                                                               double shortWindowScale, double longWindowScale,
-                                                              boolean decibels, boolean adaptiveLowCut,
+                                                              boolean isDecibels, boolean adaptiveLowCut,
                                                               SpectrogramProgress progress) throws IOException {
         return computeInternal(samples, sampleRate, binsPerSecond, minFrequency, maxFrequency, binsPerSemitone, threads,
-                window, shortWindowScale, longWindowScale, decibels, adaptiveLowCut, progress, 0, -1);
+                window, shortWindowScale, longWindowScale, isDecibels, adaptiveLowCut, progress, 0, -1);
     }
 
     /**
@@ -382,7 +382,7 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
      * @param window periodic analysis window type
      * @param shortWindowScale positive multiplier for the short window length
      * @param longWindowScale long window multiplier, greater than shortWindowScale
-     * @param decibels whether magnitudes are expressed in dBFS rather than linear units
+     * @param isDecibels whether values are expressed in dBFS rather than linear units
      * @param adaptiveLowCut whether to skip low-frequency long-window bins based on short-window energy
      * @param progress single-use progress handle
      * @param firstFrame first frame on the original hop grid, inclusive
@@ -394,7 +394,7 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
                                                               double minFrequency, double maxFrequency,
                                                               int binsPerSemitone, int threads, Window.Type window,
                                                               double shortWindowScale, double longWindowScale,
-                                                              boolean decibels, boolean adaptiveLowCut,
+                                                              boolean isDecibels, boolean adaptiveLowCut,
                                                               SpectrogramProgress progress, int firstFrame, int endFrame) throws IOException {
         if (!Double.isFinite(shortWindowScale) || !Double.isFinite(longWindowScale)
                 || shortWindowScale <= 0.0 || longWindowScale <= shortWindowScale)
@@ -403,7 +403,7 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
             throw new IllegalArgumentException("Audio samples must not be null");
         // Snapshot once so both analyses see the same signal even if the caller changes it.
         double[] input = samples.clone();
-        // Identical frequency bins and frame centers make the two magnitudes directly comparable.
+        // Identical frequency bins and frame centers make the two values directly comparable.
         ConstantQSpectrogram shortResult = ConstantQSpectrogram.computeRange(input, sampleRate, binsPerSecond, minFrequency,
                 maxFrequency, binsPerSemitone, threads, window, shortWindowScale, null,
                 progress == null ? null : new ConstantQSpectrogram.BinObserver() {
@@ -421,17 +421,17 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
                      * Reports a completed frequency row.
                      *
                      * @param bin zero-based frequency bin index
-                     * @param row magnitudes in frame order
+                     * @param row values in frame order
                      * @throws IOException if analysis or progress reporting fails or is interrupted
                      */
                     public void complete(int bin, float[] row) throws IOException {
                         progress.complete(SpectrogramProgress.Stage.SHORT, bin, row);
                     }
-                }, decibels, firstFrame, endFrame);
+                }, isDecibels, firstFrame, endFrame);
         int bins = shortResult.getBinCount();
         int frames = shortResult.getFrameCount();
         double[] frequencies = new double[bins];
-        float[][] magnitudes = new float[bins][frames];
+        float[][] values = new float[bins][frames];
         int[] binOrder = orderByShortWindowEnergy(shortResult, adaptiveLowCut);
         int firstLongBin = bins;
         for (int bin : binOrder)
@@ -455,14 +455,14 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
                      * Reports a completed frequency row.
                      *
                      * @param bin zero-based frequency bin index
-                     * @param row magnitudes in frame order
+                     * @param row values in frame order
                      * @throws IOException if analysis or progress reporting fails or is interrupted
                      */
                     public void complete(int bin, float[] row) throws IOException {
-                        combineRow(shortResult, bin, row, magnitudes[bin]);
-                        progress.complete(SpectrogramProgress.Stage.FINAL, bin, magnitudes[bin]);
+                        combineRow(shortResult, bin, row, values[bin]);
+                        progress.complete(SpectrogramProgress.Stage.FINAL, bin, values[bin]);
                     }
-                }, decibels, firstFrame, endFrame);
+                }, isDecibels, firstFrame, endFrame);
         for (int bin = 0; bin < bins; ++bin) {
             if (Thread.currentThread().isInterrupted())
                 throw new IOException("Multiresolution constant-Q analysis interrupted");
@@ -471,20 +471,20 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
                 for (int frame = 0; frame < frames; ++frame) {
                     if ((frame & INTERRUPT_CHECK_MASK) == 0 && Thread.currentThread().isInterrupted())
                         throw new IOException("Multiresolution constant-Q analysis interrupted");
-                    // Keep the smaller magnitude; real events may also be suppressed.
-                    magnitudes[bin][frame] = bin < firstLongBin ? shortResult.getMagnitude(frame, bin)
-                            : Math.min(shortResult.getMagnitude(frame, bin),
-                                    longResult.getMagnitude(frame, bin - firstLongBin));
+                    // Keep the smaller value; real events may also be suppressed.
+                    values[bin][frame] = bin < firstLongBin ? shortResult.getValue(frame, bin)
+                            : Math.min(shortResult.getValue(frame, bin),
+                                    longResult.getValue(frame, bin - firstLongBin));
                 }
             } else if (bin < firstLongBin) {
                 for (int frame = 0; frame < frames; ++frame) {
                     if ((frame & INTERRUPT_CHECK_MASK) == 0 && Thread.currentThread().isInterrupted())
                         throw new IOException("Multiresolution constant-Q analysis interrupted");
-                    magnitudes[bin][frame] = shortResult.getMagnitude(frame, bin);
+                    values[bin][frame] = shortResult.getValue(frame, bin);
                 }
             }
         }
-        return new MultiResolutionConstantQSpectrogram(sampleRate, binsPerSecond, firstFrame, frequencies, magnitudes,
+        return new MultiResolutionConstantQSpectrogram(sampleRate, binsPerSecond, firstFrame, frequencies, values,
                 shortResult, longResult);
     }
 
@@ -507,10 +507,10 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
             for (int frame = 0; frame < spectrogram.getFrameCount(); ++frame) {
                 if ((frame & INTERRUPT_CHECK_MASK) == 0 && Thread.currentThread().isInterrupted())
                     throw new IOException("Multiresolution constant-Q analysis interrupted");
-                double magnitude = spectrogram.getMagnitude(frame, bin);
+                double value = spectrogram.getValue(frame, bin);
                 if (spectrogram.isDecibels())
-                    magnitude = Math.pow(10.0, magnitude / 20.0);
-                energy[bin] += magnitude * magnitude;
+                    value = Math.pow(10.0, value / 20.0);
+                energy[bin] += value * value;
             }
             totalEnergy += energy[bin];
         }
@@ -540,24 +540,24 @@ public final class MultiResolutionConstantQSpectrogram extends LogSpectrogram {
     }
 
     /**
-     * Combines the short- and long-window magnitudes for one bin.
+     * Combines the short- and long-window values for one bin.
      *
      * @param shortResult short-window analysis
      * @param bin zero-based frequency bin index
-     * @param longRow long-window magnitudes for the bin
-     * @param output destination array for the calculated magnitudes
+     * @param longRow long-window values for the bin
+     * @param output destination array for the calculated values
      * @throws IOException if analysis or progress reporting fails or is interrupted
      */
     private static void combineRow(ConstantQSpectrogram shortResult, int bin, float[] longRow, float[] output) throws IOException {
         for (int frame = 0; frame < output.length; ++frame) {
             if ((frame & INTERRUPT_CHECK_MASK) == 0 && Thread.currentThread().isInterrupted())
                 throw new IOException("Multiresolution constant-Q analysis interrupted");
-            output[frame] = Math.min(shortResult.getMagnitude(frame, bin), longRow[frame]);
+            output[frame] = Math.min(shortResult.getValue(frame, bin), longRow[frame]);
         }
     }
 
     /**
-     * Returns the magnitude analysis with the shorter windows.
+     * Returns the value analysis with the shorter windows.
      *
      * @return the short-window analysis
      */
